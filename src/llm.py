@@ -1,4 +1,5 @@
 
+# LLM (large language model) interface for the RAG pipeline.
 from functools import lru_cache
 
 from langchain_ollama import ChatOllama
@@ -9,10 +10,11 @@ from src.config import CFG
 
 def _detect_device() -> dict:
     preference = CFG.get("device", "auto").lower()
-
+# forced CPU mode (e.g. for testing on a machine without GPU) or if the user explicitly requested CPU, return that info
     if preference == "cpu":
         return {"available": False, "name": None, "num_gpu": 0}
 
+# auto-detect GPU availability using PyTorch if available, otherwise return that Ollama will decide
     try:
         import torch
         if torch.cuda.is_available():
@@ -24,8 +26,6 @@ def _detect_device() -> dict:
     except Exception:
         pass
 
-    # torch can't see CUDA (e.g. CPU-only torch build), but Ollama detects the
-    # GPU on its own -- don't force num_gpu=0, let Ollama decide.
     return {"available": False, "name": "auto (Ollama decides)", "num_gpu": None}
 
 

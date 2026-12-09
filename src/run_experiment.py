@@ -1,3 +1,5 @@
+# Run an experiment with a given system and question split, and evaluate the results.
+
 import argparse, json, time, csv
 import pandas as pd
 from pathlib import Path
@@ -7,6 +9,7 @@ from src.baselines import llm_only, single_shot_rag
 from src.multihop import multihop_rag
 from src.evaluate import exact_match, f1, recall_at_k, article_recall_at_k
 
+# the systems we can run experiments with, mapping system name to function
 SYSTEMS = {"llm_only": llm_only, "rag": single_shot_rag, "multihop": multihop_rag}
 
 def load_supporting_articles() -> dict[str, list[str]]:
@@ -47,12 +50,13 @@ def main():
     rows = []
 
     for q in questions:
+        # Run the system on the question and measure latency
         t0 = time.time()
         out = fn(q["question"])
         latency = time.time() - t0
         gold = q["answer"]
         gold_articles = support.get(q["qid"], [])
-
+# Record the results for this question
         row = {
             "qid": q["qid"],
             "question": q["question"],
@@ -70,7 +74,7 @@ def main():
         }
         rows.append(row)
         print(f"[{q['qid']}] {out['pred'][:60]!r} | EM={row['em']} F1={row['f1']:.2f}")
-
+# Save the results to a CSV file
     out_dir = path("results")
     out_dir.mkdir(parents=True, exist_ok=True)
     csv_path = out_dir / f"{args.system}_{args.split}.csv"
@@ -79,7 +83,7 @@ def main():
     def _mean_valid(xs):
         vals = [x for x in xs if x == x]
         return sum(vals) / len(vals) if vals else None
-
+# Aggregate the results across all questions
     agg = {
         "system": args.system,
         "split": args.split,
